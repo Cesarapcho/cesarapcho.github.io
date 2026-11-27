@@ -5,7 +5,6 @@ import {
   Brain, ChartLine, Circuitry, Code, DownloadSimple,
   GithubLogo, GraduationCap, IdentificationCard, List, Moon, Pause, Play, Sun, TerminalWindow,
 } from '@phosphor-icons/react'
-import '@fontsource-variable/manrope/wght.css'
 import '@fontsource/ibm-plex-mono/400.css'
 import {
   categories, certifications, copy, degreePlan, fullName, github, profile, projectById,

@@ -1,5 +1,13 @@
+@font-face {
+  font-family: 'Nunito Variable';
+  src: url('@fontsource-variable/nunito/files/nunito-latin-wght-normal.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 200 1000;
+  font-display: swap;
+}
+
 :root {
-  font-family: 'Manrope Variable', system-ui, sans-serif;
+  font-family: var(--sans);
   font-synthesis: none;
   color-scheme: dark;
   --bg: #080e19;
@@ -23,6 +31,7 @@
   --action-end: #8bbfff;
   --motion-ease: cubic-bezier(.22, 1, .36, 1);
   --radius: 10px;
+  --sans: 'Nunito Variable', system-ui, sans-serif;
   --mono: 'IBM Plex Mono', monospace;
   background: var(--bg);
   color: var(--text);
@@ -58,7 +67,7 @@ body {
   margin: 0;
   min-width: 290px;
 }
-body, button, input { font-family: 'Manrope Variable', system-ui, sans-serif; }
+button, input, select { font-family: var(--sans); }
 p, h1, h2, h3, h4, dl, dd { margin: 0; }
 p { line-height: 1.65; }
 button, input { color: inherit; font-size: inherit; }
@@ -138,7 +147,7 @@ section[id] { scroll-margin-top: 24px; }
   to { opacity: 1; transform: translateY(0); }
 }
 .eyebrow { font: 400 .88rem var(--mono); color: var(--accent); letter-spacing: .11em; text-transform: uppercase; }
-.hero h1 { font-size: clamp(4.4rem, 8.4vw, 7.5rem); font-weight: 800; line-height: .91; letter-spacing: -.055em; margin: 22px 0 26px -4px; }
+.hero h1 { font-size: clamp(4.3rem, 8.2vw, 7.25rem); font-weight: 850; line-height: .96; letter-spacing: -.035em; margin: 22px 0 26px -4px; }
 .hero h1 > span { display: block; }
 .hero-period { color: var(--accent); }
 .hero-summary { max-width: 390px; color: var(--muted); font-size: clamp(1rem, 1.45vw, 1.2rem); }
@@ -180,7 +189,7 @@ section[id] { scroll-margin-top: 24px; }
 }
 .motion-toggle:hover { background: var(--raised); border-color: var(--accent); }
 
-.section-title { color: var(--text); margin-bottom: 23px; font-size: clamp(2.05rem, 4vw, 3.5rem); font-weight: 800; letter-spacing: -.06em; line-height: 1.1; }
+.section-title { color: var(--text); margin-bottom: 23px; font-size: clamp(2.05rem, 4vw, 3.5rem); font-weight: 850; letter-spacing: -.032em; line-height: 1.1; }
 .filters { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
 .filters button, .command-buttons button { background: var(--surface); color: var(--muted); border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 12px; font-weight: 720; font-size: .875rem; min-height: 40px; }
 .filters button:hover, .filters button[aria-pressed='true'], .command-buttons button:hover { color: var(--accent); border-color: var(--accent); background: var(--panel-current); }
@@ -199,7 +208,7 @@ section[id] { scroll-margin-top: 24px; }
 .project-body { padding: 22px 25px; display: flex; flex: 1; flex-direction: column; }
 .project-meta { color: var(--muted); display: flex; gap: 10px; justify-content: space-between; font: 400 .8rem var(--mono); }
 .project-meta span:last-child { flex-shrink: 0; }
-.project h3 { font-size: clamp(1.4rem, 2.2vw, 1.9rem); letter-spacing: -.035em; margin: 10px 0 7px; }
+.project h3 { font-size: clamp(1.4rem, 2.2vw, 1.9rem); font-weight: 800; letter-spacing: -.022em; margin: 10px 0 7px; }
 .project-body > p, .project-details p, .skill-content p, .education p, .timeline p, .subtle, .contact p { color: var(--muted); }
 .tags { display: flex; flex-wrap: wrap; gap: 7px; list-style: none; padding: 0; margin: 15px 0; }
 .tags li { font: 400 .79rem var(--mono); color: var(--text); padding: 5px 8px; background: var(--raised); border-radius: var(--radius); }
@@ -221,7 +230,7 @@ summary { cursor: pointer; }
 @keyframes skill-in {
   from { opacity: .88; transform: translateY(5px); }
 }
-.skill-content h3 { font-size: 1.55rem; letter-spacing: -.04em; margin-bottom: 7px; }
+.skill-content h3 { font-size: 1.55rem; font-weight: 800; letter-spacing: -.024em; margin-bottom: 7px; }
 .skill-content h4 { margin-top: 18px; }
 .skill-courses { margin-top: 5px; }
 .skill-source { margin-top: 12px; font-size: .9rem; }
@@ -243,7 +252,7 @@ summary { cursor: pointer; }
 .credentials li + li { margin-top: 14px; }
 .github-stats { display: grid; grid-template-columns: 1.35fr 1fr .75fr; gap: 6px; }
 .github-stats div { display: flex; flex-direction: column-reverse; gap: 3px; }
-.github-stats dd { font-size: 2.2rem; font-weight: 800; line-height: 1; letter-spacing: -.06em; }
+.github-stats dd { font-size: 2.2rem; font-weight: 800; line-height: 1; letter-spacing: -.032em; }
 .github-stats dt, .stats-caption { color: var(--muted); font-size: .85rem; }
 .stats-caption { margin: 13px 0 10px; }
 
@@ -275,7 +284,7 @@ summary { cursor: pointer; }
   background: radial-gradient(ellipse 65% 90% at 100% 0%, var(--halo-cyan), transparent), linear-gradient(115deg, var(--surface), var(--hero-tint));
   animation: hero-copy-in 520ms var(--motion-ease);
 }
-.recruiter-head h1 { font-size: clamp(2rem, 5vw, 4.3rem); line-height: 1.05; letter-spacing: -.04em; margin: 13px 0 5px; }
+.recruiter-head h1 { font-size: clamp(2rem, 5vw, 4.3rem); font-weight: 850; line-height: 1.06; letter-spacing: -.028em; text-wrap: balance; margin: 13px 0 5px; }
 .recruiter-focus { color: var(--accent); font-weight: 800; margin-bottom: 9px; }
 .recruiter-section { padding: 20px clamp(15px, 3vw, 30px); margin-top: 14px; border: 1px solid var(--line); border-radius: var(--radius); background: linear-gradient(120deg, var(--surface) 30%, var(--panel-tint)); }
 .recruiter-section:first-of-type { margin-top: 20px; }
@@ -309,7 +318,7 @@ summary { cursor: pointer; }
       linear-gradient(158deg, var(--bg) 24%, var(--page-tint) 67%, var(--scene-blue));
   }
   .hero { grid-template-columns: 1fr; min-height: 0; gap: 8px; padding-block: 40px 19px; }
-  .hero h1 { font-size: clamp(4.4rem, 15vw, 6.3rem); }
+  .hero h1 { font-size: clamp(4.3rem, 15vw, 6.15rem); }
   .hero-copy { animation-duration: 420ms; }
   .hero-stage { position: relative; inset: auto; width: calc(100% + 36px); min-height: clamp(260px, 78vw, 420px); margin-inline: -18px; }
   .hero-poster { top: 0; left: 2%; width: 96%; height: 90%; }
@@ -334,6 +343,7 @@ summary { cursor: pointer; }
   .skill-content { padding: 18px; }
   .timeline li { grid-template-columns: 69px 1fr; gap: 8px; }
   .result-count { width: 100%; margin-top: 3px; }
+  .recruiter-head h1 { font-size: clamp(1.4rem, 7.25vw, 2rem); }
   .terminal-inner { padding: 12px; }
   .section-title { margin-bottom: 17px; }
 }
