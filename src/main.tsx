@@ -1,5 +1,5 @@
 import { StrictMode, useEffect, useRef, useState } from 'react'
-import type { FormEvent, PointerEvent, ReactNode } from 'react'
+import type { FormEvent, ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   Brain, ChartLine, Circuitry, Code, DownloadSimple,
@@ -12,6 +12,7 @@ import {
   projects, skills, skillTerm, timeline, university,
 } from './content'
 import type { Category, Language } from './content'
+import { useHeroParticles } from './heroParticles'
 import './styles.css'
 
 type Theme = 'dark' | 'light'
@@ -311,59 +312,12 @@ function Recruiter({ lang }: { lang: Language }) {
   </main>
 }
 
-const desktopMotion = '(min-width: 761px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)'
-
-function Hero({ lang }: { lang: Language }) {
+function Hero({ lang, theme }: { lang: Language; theme: Theme }) {
   const t = copy[lang]
   const [paused, setPaused] = useState(() => preference('portfolio-ambient') === 'paused')
-  const [visible, setVisible] = useState(false)
-  const [pageVisible, setPageVisible] = useState(() => !document.hidden)
   const sectionRef = useRef<HTMLElement>(null)
-  const frame = useRef<number | null>(null)
-  const tilt = useRef<HTMLDivElement>(null)
-  const pointerMotion = useRef<MediaQueryList | null>(null)
-
-  useEffect(() => {
-    const section = sectionRef.current
-    if (!section || !('IntersectionObserver' in window)) return
-    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting))
-    observer.observe(section)
-    return () => observer.disconnect()
-  }, [])
-
-  useEffect(() => {
-    const update = () => setPageVisible(!document.hidden)
-    document.addEventListener('visibilitychange', update)
-    return () => document.removeEventListener('visibilitychange', update)
-  }, [])
-
-  useEffect(() => {
-    pointerMotion.current = matchMedia(desktopMotion)
-    return () => {
-      if (frame.current !== null) cancelAnimationFrame(frame.current)
-    }
-  }, [])
-
-  function resetPointer() {
-    if (frame.current !== null) cancelAnimationFrame(frame.current)
-    frame.current = null
-    tilt.current?.style.removeProperty('--pointer-x')
-    tilt.current?.style.removeProperty('--pointer-y')
-  }
-
-  function movePointer(event: PointerEvent<HTMLDivElement>) {
-    if (event.pointerType !== 'mouse' || !pointerMotion.current?.matches) return
-    if (frame.current !== null) cancelAnimationFrame(frame.current)
-    const { clientX, clientY, currentTarget } = event
-    frame.current = requestAnimationFrame(() => {
-      const rect = currentTarget.getBoundingClientRect()
-      const x = Math.max(-.5, Math.min(.5, (clientX - rect.left) / rect.width - .5))
-      const y = Math.max(-.5, Math.min(.5, (clientY - rect.top) / rect.height - .5))
-      tilt.current?.style.setProperty('--pointer-x', String(x))
-      tilt.current?.style.setProperty('--pointer-y', String(y))
-      frame.current = null
-    })
-  }
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const ready = useHeroParticles(sectionRef, canvasRef, theme === 'light', paused)
 
   function toggleAmbient() {
     persist('portfolio-ambient', paused ? 'running' : 'paused')
@@ -371,7 +325,6 @@ function Hero({ lang }: { lang: Language }) {
   }
 
   return <section className="hero-section" ref={sectionRef} aria-labelledby="hero-name">
-    <div aria-hidden className="hero-atmosphere" data-running={visible && pageVisible && !paused} />
     <div className="hero wrap">
       <div className="hero-copy">
         <p className="eyebrow">{t.focus}</p>
@@ -383,27 +336,23 @@ function Hero({ lang }: { lang: Language }) {
         </div>
       </div>
       <div className="hero-stage">
-        <div className="hero-visual" aria-hidden="true" onPointerMove={movePointer}
-          onPointerLeave={resetPointer} onPointerCancel={resetPointer}>
-          <div className="hero-drift">
-            <div className="hero-tilt" ref={tilt}>
-              <img src="/data-field.webp" alt="" width="1000" height="780" fetchPriority="high" />
-            </div>
-          </div>
+        <div className="hero-scene" aria-hidden="true" data-ready={ready}>
+          <img className="hero-poster" src="/data-field.webp" alt="" width="1000" height="780" decoding="async" />
+          <canvas className="hero-particles" ref={canvasRef} />
         </div>
-        <button type="button" className="motion-toggle" onClick={toggleAmbient}>
+        {ready && <button type="button" className="motion-toggle" onClick={toggleAmbient}>
           {paused ? <Play size={16} aria-hidden /> : <Pause size={16} aria-hidden />}
           {paused ? t.resumeAmbient : t.pauseAmbient}
-        </button>
+        </button>}
       </div>
     </div>
   </section>
 }
 
-function Portfolio({ lang }: { lang: Language }) {
+function Portfolio({ lang, theme }: { lang: Language; theme: Theme }) {
   const t = copy[lang]
   return <main id="contenido" tabIndex={-1}>
-    <Hero lang={lang} />
+    <Hero lang={lang} theme={theme} />
     <Projects lang={lang} />
     <Skills lang={lang} />
     <Timeline lang={lang} />
@@ -502,7 +451,7 @@ function App() {
         </div>
       </div>
     </header>
-    {recruiter ? <Recruiter lang={lang} /> : <Portfolio lang={lang} />}
+    {recruiter ? <Recruiter lang={lang} /> : <Portfolio lang={lang} theme={theme} />}
     <footer className="wrap footer">
       <span>© César Apcho</span>
       <div><a href={github}><GithubLogo size={19} aria-hidden />GitHub</a>
