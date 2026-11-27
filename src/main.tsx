@@ -1,9 +1,9 @@
 import { StrictMode, useEffect, useRef, useState } from 'react'
-import type { FormEvent, ReactNode } from 'react'
+import type { FormEvent, PointerEvent, ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   Brain, ChartLine, Circuitry, Code, DownloadSimple,
-  GithubLogo, GraduationCap, IdentificationCard, List, Moon, Sun, TerminalWindow,
+  GithubLogo, GraduationCap, IdentificationCard, List, Moon, Pause, Play, Sun, TerminalWindow,
 } from '@phosphor-icons/react'
 import '@fontsource-variable/manrope/wght.css'
 import '@fontsource/ibm-plex-mono/400.css'
@@ -45,8 +45,24 @@ function SectionTitle({ id, children }: { id: string; children: ReactNode }) {
 function Projects({ lang }: { lang: Language }) {
   const t = copy[lang]
   const [filter, setFilter] = useState<Category | 'all'>('all')
+  const grid = useRef<HTMLDivElement>(null)
   const visible = projects.filter((project) => filter === 'all' || (project.categories as Category[]).includes(filter))
   const choices = Object.keys(categories) as Category[]
+
+  useEffect(() => {
+    const motion = matchMedia('(prefers-reduced-motion: reduce)')
+    if (!grid.current?.animate || motion.matches) return
+    const animation = grid.current.animate(
+      [{ opacity: .9, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }],
+      { duration: 210, easing: 'cubic-bezier(.22, 1, .36, 1)' },
+    )
+    const stop = () => animation.cancel()
+    motion.addEventListener('change', stop)
+    return () => {
+      motion.removeEventListener('change', stop)
+      stop()
+    }
+  }, [filter])
 
   return <section id="proyectos" className="section wrap" aria-labelledby="projects-heading">
     <SectionTitle id="projects-heading">{t.selected}</SectionTitle>
@@ -56,7 +72,7 @@ function Projects({ lang }: { lang: Language }) {
         onClick={() => setFilter(key)}>{categories[key][lang]}</button>)}
       <span className="result-count" aria-live="polite">{visible.length} {t.count}</span>
     </div>
-    <div className="project-grid">
+    <div className="project-grid" ref={grid}>
       {visible.map((project) => <article className="project" key={project.id}>
         <div className={'project-art art-' + project.id} aria-hidden="true">
           {project.id === 'ligura' ? <Circuitry /> : project.id === 'health' ? <ChartLine /> : project.id === 'supply' ? <Brain /> : <Circuitry />}
@@ -100,20 +116,22 @@ function Skills({ lang }: { lang: Language }) {
         </select>
       </label>
       <div className="skill-content" id="skill-content" aria-live="polite">
-        <h3>{skill.label[lang]}</h3>
-        <p>{skill.summary[lang]}</p>
-        <ul className="tags">
-          {skill.tools.map((tool) => <li key={skillTerm(tool, lang)}>{skillTerm(tool, lang)}</li>)}
-        </ul>
-        <h4>{t.courses}</h4>
-        <p className="skill-courses">{skill.courses[lang]}</p>
-        {skill.evidence && <>
-          <h4>{t.evidenceTitle}</h4>
-          <ul className="evidence-list">
-            {skill.evidence.map((entry) => typeof entry === 'string' ? projectById(entry) : entry)
-              .map((item) => <li key={item.source}><a href={item.source}>{item.title[lang]}</a></li>)}
+        <div className="skill-detail" key={selected}>
+          <h3>{skill.label[lang]}</h3>
+          <p>{skill.summary[lang]}</p>
+          <ul className="tags">
+            {skill.tools.map((tool) => <li key={skillTerm(tool, lang)}>{skillTerm(tool, lang)}</li>)}
           </ul>
-        </>}
+          <h4>{t.courses}</h4>
+          <p className="skill-courses">{skill.courses[lang]}</p>
+          {skill.evidence && <>
+            <h4>{t.evidenceTitle}</h4>
+            <ul className="evidence-list">
+              {skill.evidence.map((entry) => typeof entry === 'string' ? projectById(entry) : entry)
+                .map((item) => <li key={item.source}><a href={item.source}>{item.title[lang]}</a></li>)}
+            </ul>
+          </>}
+        </div>
       </div>
     </div>
     <p className="skill-source"><a href={degreePlan.source}>{degreePlan.label[lang]}</a></p>
@@ -293,10 +311,68 @@ function Recruiter({ lang }: { lang: Language }) {
   </main>
 }
 
-function Portfolio({ lang }: { lang: Language }) {
+const desktopMotion = '(min-width: 761px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)'
+
+function Hero({ lang }: { lang: Language }) {
   const t = copy[lang]
-  return <main id="contenido" tabIndex={-1}>
-    <section className="hero wrap" aria-labelledby="hero-name">
+  const [paused, setPaused] = useState(() => preference('portfolio-ambient') === 'paused')
+  const [visible, setVisible] = useState(false)
+  const [pageVisible, setPageVisible] = useState(() => !document.hidden)
+  const sectionRef = useRef<HTMLElement>(null)
+  const frame = useRef<number | null>(null)
+  const tilt = useRef<HTMLDivElement>(null)
+  const pointerMotion = useRef<MediaQueryList | null>(null)
+
+  useEffect(() => {
+    const section = sectionRef.current
+    if (!section || !('IntersectionObserver' in window)) return
+    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting))
+    observer.observe(section)
+    return () => observer.disconnect()
+  }, [])
+
+  useEffect(() => {
+    const update = () => setPageVisible(!document.hidden)
+    document.addEventListener('visibilitychange', update)
+    return () => document.removeEventListener('visibilitychange', update)
+  }, [])
+
+  useEffect(() => {
+    pointerMotion.current = matchMedia(desktopMotion)
+    return () => {
+      if (frame.current !== null) cancelAnimationFrame(frame.current)
+    }
+  }, [])
+
+  function resetPointer() {
+    if (frame.current !== null) cancelAnimationFrame(frame.current)
+    frame.current = null
+    tilt.current?.style.removeProperty('--pointer-x')
+    tilt.current?.style.removeProperty('--pointer-y')
+  }
+
+  function movePointer(event: PointerEvent<HTMLDivElement>) {
+    if (event.pointerType !== 'mouse' || !pointerMotion.current?.matches) return
+    if (frame.current !== null) cancelAnimationFrame(frame.current)
+    const { clientX, clientY, currentTarget } = event
+    frame.current = requestAnimationFrame(() => {
+      const rect = currentTarget.getBoundingClientRect()
+      const x = Math.max(-.5, Math.min(.5, (clientX - rect.left) / rect.width - .5))
+      const y = Math.max(-.5, Math.min(.5, (clientY - rect.top) / rect.height - .5))
+      tilt.current?.style.setProperty('--pointer-x', String(x))
+      tilt.current?.style.setProperty('--pointer-y', String(y))
+      frame.current = null
+    })
+  }
+
+  function toggleAmbient() {
+    persist('portfolio-ambient', paused ? 'running' : 'paused')
+    setPaused(!paused)
+  }
+
+  return <section className="hero-section" ref={sectionRef} aria-labelledby="hero-name">
+    <div aria-hidden className="hero-atmosphere" data-running={visible && pageVisible && !paused} />
+    <div className="hero wrap">
       <div className="hero-copy">
         <p className="eyebrow">{t.focus}</p>
         <h1 id="hero-name">César <span>Apcho<span className="hero-period">.</span></span></h1>
@@ -306,10 +382,28 @@ function Portfolio({ lang }: { lang: Language }) {
           <PdfLink lang={lang} />
         </div>
       </div>
-      <div className="hero-visual" aria-hidden="true">
-        <img src="/data-field.webp" alt="" width="1000" height="780" fetchPriority="high" />
+      <div className="hero-stage">
+        <div className="hero-visual" aria-hidden="true" onPointerMove={movePointer}
+          onPointerLeave={resetPointer} onPointerCancel={resetPointer}>
+          <div className="hero-drift">
+            <div className="hero-tilt" ref={tilt}>
+              <img src="/data-field.webp" alt="" width="1000" height="780" fetchPriority="high" />
+            </div>
+          </div>
+        </div>
+        <button type="button" className="motion-toggle" onClick={toggleAmbient}>
+          {paused ? <Play size={16} aria-hidden /> : <Pause size={16} aria-hidden />}
+          {paused ? t.resumeAmbient : t.pauseAmbient}
+        </button>
       </div>
-    </section>
+    </div>
+  </section>
+}
+
+function Portfolio({ lang }: { lang: Language }) {
+  const t = copy[lang]
+  return <main id="contenido" tabIndex={-1}>
+    <Hero lang={lang} />
     <Projects lang={lang} />
     <Skills lang={lang} />
     <Timeline lang={lang} />
