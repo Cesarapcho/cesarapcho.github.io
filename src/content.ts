@@ -6,6 +6,11 @@ export const github = 'https://github.com/Cesarapcho'
 export const site = 'https://cesarapcho.github.io'
 export const fullName = 'César Alejandro Aarón Apcho Meneses'
 export const university = 'Universidad Peruana Cayetano Heredia'
+export const degreePlan = {
+  label: { es: 'Plan de estudios 2024 (UPCH)', en: '2024 curriculum (UPCH)' },
+  progress: { es: 'Plan 2024 · 6.º ciclo en curso', en: '2024 curriculum · 6th term in progress' },
+  source: 'https://drive.google.com/file/d/1ZMWsnPJFGXOzAncEvUl0MBbzl-AKyoLZ/view',
+}
 export const profile = {
   es: 'Desarrollo proyectos académicos de ciencia de datos, inteligencia artificial y prototipado en la UPCH.',
   en: 'I build academic projects in data science, artificial intelligence and prototyping at UPCH.',
@@ -85,14 +90,28 @@ export const projects = [
   summary: Localized; detail: Localized; tags: string[]; source: string; demo?: string;
 }>
 
-export const skills = [
+type SkillGroup = {
+  id: string
+  label: Localized
+  summary: Localized
+  tools: Array<string | Localized>
+  courses: Localized
+  evidence?: Array<string | { title: Localized; source: string }>
+}
+
+export function skillTerm(term: string | Localized, lang: Language) {
+  return typeof term === 'string' ? term : term[lang]
+}
+
+export const skills: SkillGroup[] = [
   {
-    id: 'data', label: { es: 'Análisis de datos', en: 'Data analysis' },
+    id: 'data', label: { es: 'Análisis y visualización de datos', en: 'Data analysis & visualization' },
     summary: {
-      es: 'Exploración, modelado y comunicación de resultados con notebooks reproducibles.',
-      en: 'Exploration, modeling and communication of results through reproducible notebooks.',
+      es: 'Preparación y exploración de datos con Python, análisis de tendencias y visualización de resultados en notebooks.',
+      en: 'Preparing and exploring data with Python, analyzing trends and visualizing results in notebooks.',
     },
-    tools: ['Python', 'Jupyter', 'NumPy', 'scikit-learn'],
+    tools: ['Python', 'pandas', 'NumPy', 'Matplotlib', 'Jupyter'],
+    courses: { es: 'Programación para Ciencia de Datos · Machine Learning', en: 'Programming for Data Science · Machine Learning' },
     evidence: ['health', 'supply'],
   },
   {
@@ -101,8 +120,73 @@ export const skills = [
       es: 'Formulación de problemas como espacios de estados, comparación de búsquedas y regresión supervisada.',
       en: 'Formulating state-space problems, comparing search methods and applying supervised regression.',
     },
-    tools: ['A*', 'BFS', 'Hill Climbing', 'Linear regression'],
+    tools: ['scikit-learn', 'A*', 'BFS', 'Hill Climbing', { es: 'Regresión lineal', en: 'Linear regression' }],
+    courses: { es: 'Machine Learning', en: 'Machine Learning' },
     evidence: ['supply', 'health'],
+  },
+  {
+    id: 'db', label: { es: 'Bases de datos', en: 'Databases' },
+    summary: {
+      es: 'Diseño de esquemas relacionales y consultas SQL en PostgreSQL y MySQL.',
+      en: 'Designing relational schemas and writing SQL queries in PostgreSQL and MySQL.',
+    },
+    tools: ['SQL', 'PostgreSQL', 'MySQL', { es: 'Modelado relacional', en: 'Relational modeling' }],
+    courses: { es: 'Bases de Datos I y II · Sistemas de Información', en: 'Databases I and II · Information Systems' },
+  },
+  {
+    id: 'programming', label: { es: 'Programación y algoritmos', en: 'Programming & algorithms' },
+    summary: {
+      es: 'Programación orientada a objetos y resolución de problemas con estructuras de datos. Implementación de colas de prioridad y montículos binarios.',
+      en: 'Object-oriented programming and problem solving with data structures, including priority queues and binary heaps.',
+    },
+    tools: ['Java', 'C++', 'Python', { es: 'POO', en: 'OOP' }, { es: 'Colas de prioridad', en: 'Priority queues' }, { es: 'Montículos binarios', en: 'Binary heaps' }],
+    courses: {
+      es: 'Fundamentos de Programación · Paradigmas de Lenguajes de Programación · Programación Orientada a Objetos · Algoritmos y Estructura de Datos · Análisis y Diseño de Algoritmos',
+      en: 'Programming Fundamentals · Programming Language Paradigms · Object-Oriented Programming · Algorithms and Data Structures · Algorithm Analysis and Design',
+    },
+    evidence: [{
+      title: { es: 'Colas de prioridad', en: 'Priority queues' },
+      source: github + '/PresentacionPriorityQueue/blob/main/Presentacion/app.py',
+    }],
+  },
+  {
+    id: 'systems', label: { es: 'Sistemas operativos y arquitectura', en: 'Operating systems & architecture' },
+    summary: {
+      es: 'Uso de Linux y simulación en equipo de algoritmos de planificación de CPU. Comparación de estrategias con métricas, diagramas de Gantt y visualizaciones.',
+      en: 'Using Linux and simulating CPU scheduling algorithms as a team, comparing strategies with metrics, Gantt charts and visualizations.',
+    },
+    tools: ['Linux', 'FCFS', 'SJF', 'Round Robin', { es: 'Planificación por prioridades', en: 'Priority scheduling' }],
+    courses: { es: 'Sistemas Operativos · Organización y Arquitectura de Computadores', en: 'Operating Systems · Computer Organization and Architecture' },
+    evidence: [{
+      title: { es: 'Simulador de planificación de CPU', en: 'CPU scheduling simulator' },
+      source: github + '/Trabajo-Final-Sistemas-Operativos',
+    }],
+  },
+  {
+    id: 'networks', label: { es: 'Redes informáticas', en: 'Computer networking' },
+    summary: {
+      es: 'Fundamentos de redes, conectividad y comunicación entre sistemas.',
+      en: 'Foundations of networking, connectivity and communication between systems.',
+    },
+    courses: { es: 'Networking & Cloud Computing · 6.º ciclo', en: 'Networking & Cloud Computing · 6th term' },
+    tools: [{ es: 'Conectividad', en: 'Connectivity' }, { es: 'Fundamentos de redes', en: 'Networking fundamentals' }],
+  },
+  {
+    id: 'math', label: { es: 'Matemáticas y estadística', en: 'Mathematics & statistics' },
+    summary: {
+      es: 'Bases matemáticas de ingeniería para trabajar con modelos, razonamiento lógico y análisis cuantitativo.',
+      en: 'Engineering mathematics foundations for working with models, logical reasoning and quantitative analysis.',
+    },
+    tools: [
+      { es: 'Álgebra matricial', en: 'Matrix algebra' },
+      { es: 'Cálculo diferencial, integral y vectorial', en: 'Differential, integral and vector calculus' },
+      { es: 'Estructuras discretas', en: 'Discrete structures' },
+      { es: 'Probabilidad y estadística', en: 'Probability and statistics' },
+    ],
+    courses: {
+      es: 'Álgebra Matricial y Geometría Analítica · Cálculo para Ingeniería · Estructuras Discretas I y II · Estadística y Probabilidades para Ingeniería',
+      en: 'Matrix Algebra and Analytic Geometry · Engineering Calculus · Discrete Structures I and II · Engineering Statistics and Probability',
+    },
   },
   {
     id: 'iot', label: { es: 'Electrónica y señales', en: 'Electronics & signals' },
@@ -110,8 +194,25 @@ export const skills = [
       es: 'Trabajo en equipo con sensores, programación, electrónica y procesamiento de señales en prototipos.',
       en: 'Team projects involving sensors, programming, electronics and signal processing in prototypes.',
     },
-    tools: ['ESP32-S3', 'DSP', 'C++'],
+    tools: ['ESP32-S3', 'DSP', 'C++', { es: 'Sensores y prototipado', en: 'Sensors and prototyping' }],
+    courses: { es: 'Fundamentos de Diseño · Proyecto Integrador', en: 'Design Fundamentals · Capstone Project' },
     evidence: ['ligura', 'air'],
+  },
+  {
+    id: 'design', label: { es: 'Diseño y documentación técnica', en: 'Design & technical documentation' },
+    summary: {
+      es: 'Planteamiento de problemas, documentación técnica con diagramas y trabajo colaborativo en proyectos. Liderazgo de equipo documentado en LIGURA.',
+      en: 'Problem framing, technical documentation with diagrams and collaborative project work. Documented team leadership in LIGURA.',
+    },
+    tools: ['UML', { es: 'Diagramas de flujo', en: 'Flowcharts' }, { es: 'Documentación técnica y trabajo en equipo', en: 'Technical documentation and teamwork' }],
+    courses: {
+      es: 'Fundamentos de Diseño · Human-Centered Design · Sistemas Operativos · Ingeniería de Software · Proyecto Integrador',
+      en: 'Design Fundamentals · Human-Centered Design · Operating Systems · Software Engineering · Capstone Project',
+    },
+    evidence: ['ligura', {
+      title: { es: 'Documentación del simulador de CPU', en: 'CPU simulator documentation' },
+      source: github + '/Trabajo-Final-Sistemas-Operativos',
+    }],
   },
 ]
 
@@ -157,8 +258,8 @@ export const copy = {
     explore: 'Explorar proyectos', selected: 'Proyectos académicos',
     filters: 'Filtrar proyectos', all: 'Todos', count: 'proyectos',
     source: 'Repositorio', demo: 'Ver demo', evidence: 'Evidencia del proyecto',
-    details: 'Detalles del proyecto', skillsTitle: 'Habilidades aplicadas',
-    skillGroups: 'Áreas de habilidad', evidenceTitle: 'Proyectos relacionados',
+    details: 'Detalles del proyecto', skillsTitle: 'Habilidades y formación',
+    skillGroups: 'Áreas de habilidad', evidenceTitle: 'Proyectos relacionados', courses: 'Cursos relacionados',
     academic: 'Trayectoria académica', education: 'Ingeniería Informática',
     certs: 'Certificaciones', certEmpty: 'Pendiente de enlaces públicos de verificación.',
     verify: 'Verificar credencial', github: 'Actividad en GitHub',
@@ -182,8 +283,8 @@ export const copy = {
     explore: 'Explore projects', selected: 'Academic projects',
     filters: 'Filter projects', all: 'All', count: 'projects',
     source: 'Repository', demo: 'View demo', evidence: 'Project evidence',
-    details: 'Project details', skillsTitle: 'Applied skills',
-    skillGroups: 'Skill areas', evidenceTitle: 'Related projects',
+    details: 'Project details', skillsTitle: 'Skills & coursework',
+    skillGroups: 'Skill areas', evidenceTitle: 'Related projects', courses: 'Related courses',
     academic: 'Academic timeline', education: 'Computer Engineering',
     certs: 'Certifications', certEmpty: 'Public verification links are pending.',
     verify: 'Verify credential', github: 'GitHub activity',

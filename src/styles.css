@@ -123,9 +123,12 @@ summary { cursor: pointer; }
 .skill-buttons { padding: 18px; display: grid; gap: 7px; align-content: start; border-right: 1px solid var(--line); }
 .skill-buttons button { text-align: left; padding: 12px 14px; border: 1px solid transparent; border-radius: var(--radius); background: transparent; color: var(--muted); font-weight: 750; }
 .skill-buttons button:hover, .skill-buttons button[aria-pressed='true'] { color: var(--accent); background: var(--raised); border-color: var(--line); }
+.skill-picker { display: none; }
 .skill-content { padding: 28px 32px; }
 .skill-content h3 { font-size: 1.55rem; letter-spacing: -.04em; margin-bottom: 7px; }
 .skill-content h4 { margin-top: 18px; }
+.skill-courses { margin-top: 5px; }
+.skill-source { margin-top: 12px; font-size: .9rem; }
 .evidence-list { display: flex; flex-wrap: wrap; gap: 7px 17px; padding: 0; list-style: none; margin: 8px 0 0; }
 .education { display: flex; align-items: center; gap: 15px; margin: 4px 0 28px; }
 .education svg { color: var(--accent); flex-shrink: 0; }
@@ -212,7 +215,9 @@ summary { cursor: pointer; }
   .recruiter-button { width: 42px; padding: 0; }
   .recruiter-button span { display: none; }
   .project-grid, .skills-shell { grid-template-columns: 1fr; }
-  .skill-buttons { grid-template-columns: 1fr; border-right: 0; border-bottom: 1px solid var(--line); padding: 8px; }
+  .skill-buttons { display: none; }
+  .skill-picker { display: grid; gap: 7px; padding: 14px 18px; border-bottom: 1px solid var(--line); font-weight: 750; }
+  .skill-picker select { width: 100%; min-height: 44px; padding: 8px; background: var(--raised); border: 1px solid var(--line); border-radius: var(--radius); }
   .skill-content { padding: 18px; }
   .timeline li { grid-template-columns: 69px 1fr; gap: 8px; }
   .result-count { width: 100%; margin-top: 3px; }

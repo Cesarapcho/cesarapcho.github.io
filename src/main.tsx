@@ -8,8 +8,8 @@ import {
 import '@fontsource-variable/manrope/wght.css'
 import '@fontsource/ibm-plex-mono/400.css'
 import {
-  categories, certifications, copy, fullName, github, profile, projectById,
-  projects, skills, timeline, university,
+  categories, certifications, copy, degreePlan, fullName, github, profile, projectById,
+  projects, skills, skillTerm, timeline, university,
 } from './content'
 import type { Category, Language } from './content'
 import './styles.css'
@@ -93,18 +93,30 @@ function Skills({ lang }: { lang: Language }) {
         {skills.map((item) => <button type="button" key={item.id} aria-pressed={selected === item.id}
           aria-controls="skill-content" onClick={() => setSelected(item.id)}>{item.label[lang]}</button>)}
       </div>
+      <label className="skill-picker">
+        <span>{t.skillGroups}</span>
+        <select value={selected} aria-controls="skill-content" onChange={(event) => setSelected(event.target.value)}>
+          {skills.map((item) => <option key={item.id} value={item.id}>{item.label[lang]}</option>)}
+        </select>
+      </label>
       <div className="skill-content" id="skill-content" aria-live="polite">
         <h3>{skill.label[lang]}</h3>
         <p>{skill.summary[lang]}</p>
         <ul className="tags">
-          {skill.tools.map((tool) => <li key={tool}>{tool === 'Linear regression' && lang === 'es' ? 'Regresión lineal' : tool}</li>)}
+          {skill.tools.map((tool) => <li key={skillTerm(tool, lang)}>{skillTerm(tool, lang)}</li>)}
         </ul>
-        <h4>{t.evidenceTitle}</h4>
-        <ul className="evidence-list">
-          {skill.evidence.map(projectById).map((item) => <li key={item.id}><a href={item.source}>{item.title[lang]}</a></li>)}
-        </ul>
+        <h4>{t.courses}</h4>
+        <p className="skill-courses">{skill.courses[lang]}</p>
+        {skill.evidence && <>
+          <h4>{t.evidenceTitle}</h4>
+          <ul className="evidence-list">
+            {skill.evidence.map((entry) => typeof entry === 'string' ? projectById(entry) : entry)
+              .map((item) => <li key={item.source}><a href={item.source}>{item.title[lang]}</a></li>)}
+          </ul>
+        </>}
       </div>
     </div>
+    <p className="skill-source"><a href={degreePlan.source}>{degreePlan.label[lang]}</a></p>
   </section>
 }
 
@@ -112,7 +124,8 @@ function Timeline({ lang }: { lang: Language }) {
   const t = copy[lang]
   return <section id="trayectoria" className="section wrap" aria-labelledby="timeline-heading">
     <SectionTitle id="timeline-heading">{t.academic}</SectionTitle>
-    <div className="education"><GraduationCap size={28} aria-hidden /><div><strong>{t.education}</strong><p>{university}</p></div></div>
+    <div className="education"><GraduationCap size={28} aria-hidden /><div><strong>{t.education}</strong>
+      <p>{university}</p><p>{degreePlan.progress[lang]}</p></div></div>
     <ol className="timeline">
       {timeline.map((item, index) => {
         const project = projectById(item.id)
@@ -257,7 +270,7 @@ function Recruiter({ lang }: { lang: Language }) {
       </div>
     </header>
     <section className="recruiter-section">
-      <h2>{t.education}</h2><p>{university}</p>
+      <h2>{t.education}</h2><p>{university}</p><p>{degreePlan.progress[lang]}</p>
     </section>
     <section className="recruiter-section">
       <h2>{t.work}</h2>
@@ -273,7 +286,7 @@ function Recruiter({ lang }: { lang: Language }) {
       <h2>{t.skills}</h2>
       <ul className="recruiter-skills">
         {skills.map((skill) => <li key={skill.id}><strong>{skill.label[lang]}</strong>
-          <span>{skill.tools.map((tool) => tool === 'Linear regression' && lang === 'es' ? 'Regresión lineal' : tool).join(' · ')}</span></li>)}
+          <span>{skill.tools.map((tool) => skillTerm(tool, lang)).join(' · ')}</span></li>)}
       </ul>
     </section>
     {certifications.length > 0 && <Certifications lang={lang} />}
