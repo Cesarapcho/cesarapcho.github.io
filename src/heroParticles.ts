@@ -3,6 +3,7 @@ import type { RefObject } from 'react'
 
 const turn = Math.PI * 2
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
+const mix = (from: number, to: number, amount: number) => from + (to - from) * amount
 
 type Point = {
   angle: number
@@ -11,6 +12,8 @@ type Point = {
   scatter: number
   size: number
   glow: boolean
+  starX: number
+  starY: number
   offsetX: number
   offsetY: number
 }
@@ -37,6 +40,7 @@ function createPoints(count: number) {
   }
 
   const ring: Point[][] = [[], [], []]
+  const sky: Point[] = []
   const starCount = Math.round(count * .09)
   for (let index = 0; index < count - starCount; index += 1) {
     const cluster = index % 2 === 0 ? 1.62 : 4.63
@@ -48,16 +52,36 @@ function createPoints(count: number) {
     const strand = Math.sin(angle * 3 + .66) * .15 + Math.sin(angle * 2) * .055
     const size = dust ? random() * .44 : random()
     const family = random()
-    ring[family < .51 ? 0 : family < .84 ? 1 : 2].push({
+    const point = {
       angle,
       radius: 1.34 + Math.cos(cross) * tube + strand,
       depth: Math.sin(cross) * tube * 1.23 + Math.sin(angle * 2 + .75) * .14,
       scatter: random(),
       size,
       glow: size > .905,
+      starX: 0,
+      starY: 0,
       offsetX: 0,
       offsetY: 0,
-    })
+    }
+    ring[family < .51 ? 0 : family < .84 ? 1 : 2].push(point)
+    sky.push(point)
+  }
+
+  // Space the destinations evenly, with seeded jitter so the sky has no visible grid.
+  const columns = count > 1000 ? 51 : 25
+  const rows = Math.ceil(sky.length / columns)
+  const cellOrder = Array.from({ length: columns * rows }, (_, index) => index)
+  for (let index = cellOrder.length - 1; index > 0; index -= 1) {
+    const swap = Math.floor(random() * (index + 1))
+    const cell = cellOrder[index]
+    cellOrder[index] = cellOrder[swap]
+    cellOrder[swap] = cell
+  }
+  for (let index = 0; index < sky.length; index += 1) {
+    const cell = cellOrder[index]
+    sky[index].starX = (cell % columns + random()) / columns
+    sky[index].starY = (Math.floor(cell / columns) + random()) / rows
   }
 
   const stars = Array.from({ length: starCount }, () => ({
@@ -86,7 +110,7 @@ function createGlow(halo: string, core: string) {
   return sprite
 }
 
-function createScene(section: HTMLElement, canvas: HTMLCanvasElement, onReady: (ready: boolean) => void) {
+function createScene(canvas: HTMLCanvasElement, onReady: (ready: boolean) => void) {
   const context = canvas.getContext('2d')
   if (!context) return
   const brush = context
@@ -97,6 +121,9 @@ function createScene(section: HTMLElement, canvas: HTMLCanvasElement, onReady: (
   let sprites: HTMLCanvasElement[] = []
   let points: ReturnType<typeof createPoints> | undefined
   let bounds: DOMRect
+  let heroArea: HTMLElement | null = null
+  let heroLayout: HTMLElement | null = null
+  let heroBounds: DOMRect | undefined
   let width = 0
   let height = 0
   let pixelRatio = 1
@@ -105,18 +132,19 @@ function createScene(section: HTMLElement, canvas: HTMLCanvasElement, onReady: (
   let needsPaint = true
   let ready = false
   let paused = true
-  let visible = false
   let lost = false
   let pointerX: number | undefined
   let pointerY = 0
   let opening = 0
   let targetOpening = 0
+  let scrollRange = 1
   let elapsed = 0
   let lastFrame = 0
   let request: number | null = null
 
   function measure() {
     bounds = canvas.getBoundingClientRect()
+    heroBounds = heroArea?.getBoundingClientRect()
     const w = Math.round(bounds.width)
     const h = Math.round(bounds.height)
     const isCompact = compact.matches
@@ -137,8 +165,8 @@ function createScene(section: HTMLElement, canvas: HTMLCanvasElement, onReady: (
       points = createPoints(isCompact ? 680 : 1920)
       needsPaint = true
     }
-    const scrollRange = Math.min(section.offsetHeight * .72, innerHeight * .7)
-    targetOpening = clamp(scrollY / Math.max(1, scrollRange), 0, 1)
+    scrollRange = heroBounds ? Math.max(1, heroBounds.bottom + scrollY) : 1
+    targetOpening = heroBounds ? clamp(scrollY / scrollRange, 0, 1) : 1
   }
 
   function draw(delta: number) {
@@ -148,9 +176,13 @@ function createScene(section: HTMLElement, canvas: HTMLCanvasElement, onReady: (
     brush.clearRect(0, 0, width, height)
     const mobile = sceneCompact
     const spread = opening * opening * (3 - 2 * opening)
-    const centerX = width * (mobile ? .5 : .709 - spread * .028)
-    const centerY = height * (mobile ? .47 + spread * .04 : .493 + spread * .074)
-    const scale = mobile ? Math.min(width * .225, height * .27) : Math.min(width * .137, height * .285)
+    const heroWidth = heroBounds?.width ?? width
+    const heroHeight = heroBounds?.height ?? height
+    const heroLeft = (heroBounds?.left ?? bounds.left) - bounds.left
+    const heroTop = (heroBounds?.top ?? bounds.top) - bounds.top
+    const centerX = heroLeft + heroWidth * (mobile ? .5 : .709 - spread * .028)
+    const centerY = heroTop + heroHeight * (mobile ? .47 + spread * .04 : .493 + spread * .074)
+    const scale = mobile ? Math.min(heroWidth * .225, heroHeight * .27) : Math.min(heroWidth * .137, heroHeight * .285)
     const spin = -.27 + spread * .51 + Math.sin(elapsed * .22) * .052
     const pitch = .66 + spread * .37 + Math.sin(elapsed * .27) * .042
     const roll = -.25 - spread * .35
@@ -160,15 +192,18 @@ function createScene(section: HTMLElement, canvas: HTMLCanvasElement, onReady: (
     const sinRoll = Math.sin(roll)
     const localX = pointerX === undefined ? -10_000 : pointerX - bounds.left
     const localY = pointerY - bounds.top
-    const influence = Math.min(width * .21, 148)
+    const influence = Math.min(width * .28, mix(148, 114, spread))
+    const maxPush = mix(44, 17, spread)
     const smooth = 1 - Math.exp(-delta * 10)
+    const starDriftX = Math.sin(elapsed * .31) * 6
+    const starDriftY = Math.sin(elapsed * .22) * 5
 
     brush.fillStyle = palette[1][0]
-    brush.globalAlpha = .27
+    brush.globalAlpha = mix(.31, .23, spread)
     brush.beginPath()
     for (const star of points.stars) {
-      const x = star.x * width + (star.x - .5) * spread * 36
-      const y = star.y * height + Math.sin(elapsed * .22 + star.x * 5) * 3
+      const x = star.x * width - starDriftX * .52
+      const y = star.y * height - starDriftY * .69
       const size = star.size * (mobile || star.x > .4 ? 1 : .65)
       brush.rect(x, y, size, size)
     }
@@ -176,20 +211,27 @@ function createScene(section: HTMLElement, canvas: HTMLCanvasElement, onReady: (
 
     for (let family = 0; family < points.ring.length; family += 1) {
       brush.fillStyle = palette[family][0]
-      brush.globalAlpha = .88
+      brush.globalAlpha = mix(.88, .58, spread)
       brush.beginPath()
       for (const point of points.ring[family]) {
-        // Compress the arc while increasing its radius so the ring opens into a ribbon.
-        const angle = point.angle + spin + spread * (.60 - point.angle / turn * .95)
-        const radius = point.radius + spread * (.19 + .61 * point.scatter)
-        const x = Math.cos(angle) * radius
-        const y = Math.sin(angle) * radius
-        const depth = point.depth + spread * (point.scatter - .5) * .92
-        const tilt = y * cosPitch - depth * sinPitch
-        const z = y * sinPitch + depth * cosPitch
-        const perspective = 4.8 / (4.8 - z)
-        const baseX = centerX + (x * cosRoll - tilt * sinRoll) * perspective * scale
-        const baseY = centerY + (x * sinRoll + tilt * cosRoll) * perspective * scale
+        const drift = .22 + point.scatter * .78
+        let baseX = point.starX * width + starDriftX * drift
+        let baseY = point.starY * height + starDriftY * drift
+        let size = .64 + point.size ** 2 * (mobile ? 1.05 : 1.42)
+        if (spread < 1) {
+          // As the ribbon opens, each point travels from its orbit to its place in the sky.
+          const angle = point.angle + spin + spread * (.60 - point.angle / turn * .95)
+          const radius = point.radius + spread * (.15 + .38 * point.scatter)
+          const x = Math.cos(angle) * radius
+          const y = Math.sin(angle) * radius
+          const depth = point.depth + spread * (point.scatter - .5) * .92
+          const tilt = y * cosPitch - depth * sinPitch
+          const z = y * sinPitch + depth * cosPitch
+          const perspective = 4.8 / (4.8 - z)
+          baseX = mix(centerX + (x * cosRoll - tilt * sinRoll) * perspective * scale, baseX, spread)
+          baseY = mix(centerY + (x * sinRoll + tilt * cosRoll) * perspective * scale, baseY, spread)
+          size = mix((.71 + point.size ** 2 * (mobile ? 1.55 : 2.15)) * perspective, size, spread)
+        }
         const dx = baseX - localX
         const dy = baseY - localY
         const distance = dx * dx + dy * dy
@@ -197,7 +239,7 @@ function createScene(section: HTMLElement, canvas: HTMLCanvasElement, onReady: (
         let pushY = 0
         if (distance < influence * influence) {
           const length = Math.sqrt(distance)
-          const pressure = (1 - length / influence) ** 1.45 * 44
+          const pressure = (1 - length / influence) ** 1.45 * maxPush
           // The soft center keeps the direction stable when a point crosses the pointer.
           const factor = pressure / Math.max(4, length)
           pushX = dx * factor
@@ -207,9 +249,8 @@ function createScene(section: HTMLElement, canvas: HTMLCanvasElement, onReady: (
         point.offsetY += (pushY - point.offsetY) * smooth
         const px = baseX + point.offsetX
         const py = baseY + point.offsetY
-        const size = (.71 + point.size ** 2 * (mobile ? 1.55 : 2.15)) * perspective
         if (point.glow) {
-          const glowSize = size * (point.scatter > .84 ? 12.5 : 7.5)
+          const glowSize = size * mix(point.scatter > .84 ? 12.5 : 7.5, point.scatter > .78 ? 7 : 2.6, spread)
           brush.drawImage(sprites[family], px - glowSize / 2, py - glowSize / 2, glowSize, glowSize)
         } else {
           brush.rect(px - size / 2, py - size / 2, size, size)
@@ -232,17 +273,18 @@ function createScene(section: HTMLElement, canvas: HTMLCanvasElement, onReady: (
   }
 
   function canRun() {
-    return visible && !document.hidden && !reduced.matches && !lost
+    return !document.hidden && !reduced.matches && !lost
   }
 
   function tick(now: number) {
     request = null
     if (!canRun() || paused) return
     const interval = now - lastFrame
-    if (!lastFrame || interval >= (sceneCompact ? 30 : 14)) {
+    if (!lastFrame || interval >= (sceneCompact || (opening === 1 && targetOpening === 1 && !needsMeasure) ? 30 : 14)) {
       const step = lastFrame ? Math.min(interval / 1000, .05) : 0
       if (needsMeasure) measure()
       opening += (targetOpening - opening) * (1 - Math.exp(-step * 11))
+      if (Math.abs(targetOpening - opening) < .002) opening = targetOpening
       elapsed += step
       draw(step)
       lastFrame = now
@@ -253,18 +295,20 @@ function createScene(section: HTMLElement, canvas: HTMLCanvasElement, onReady: (
   function refresh() {
     if (reduced.matches || lost) setReady(false)
     if (!canRun()) {
+      leave()
       stop()
       return
     }
-    if (needsMeasure) measure()
+    if (!ready || needsMeasure) measure()
     if (!width || !height) return
-    if (!ready || needsPaint) {
+    if (paused) {
+      stop()
+    } else {
       if (!ready) opening = targetOpening
-      draw(0)
-      setReady(true)
+      if (!ready || needsPaint) draw(0)
+      if (request === null) request = requestAnimationFrame(tick)
     }
-    if (paused) stop()
-    else if (request === null) request = requestAnimationFrame(tick)
+    setReady(true)
   }
 
   function resize() {
@@ -273,7 +317,7 @@ function createScene(section: HTMLElement, canvas: HTMLCanvasElement, onReady: (
   }
 
   function markScroll() {
-    needsMeasure = true
+    if (!paused && heroArea && (opening !== 1 || scrollY < scrollRange)) needsMeasure = true
   }
 
   function move(event: PointerEvent) {
@@ -298,12 +342,6 @@ function createScene(section: HTMLElement, canvas: HTMLCanvasElement, onReady: (
     resize()
   }
 
-  const intersection = new IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting
-    if (!visible) leave()
-    refresh()
-  })
-  intersection.observe(canvas)
   const dimensions = new ResizeObserver(resize)
   dimensions.observe(canvas)
   window.addEventListener('resize', resize, { passive: true })
@@ -311,14 +349,27 @@ function createScene(section: HTMLElement, canvas: HTMLCanvasElement, onReady: (
   document.addEventListener('visibilitychange', refresh)
   reduced.addEventListener('change', refresh)
   finePointer.addEventListener('change', leave)
-  section.addEventListener('pointermove', move, { passive: true })
-  section.addEventListener('pointerleave', leave, { passive: true })
-  section.addEventListener('pointercancel', leave, { passive: true })
+  window.addEventListener('pointermove', move, { passive: true })
+  window.addEventListener('pointercancel', leave, { passive: true })
+  window.addEventListener('blur', leave)
+  document.documentElement.addEventListener('pointerleave', leave)
   canvas.addEventListener('contextlost', contextLost)
   canvas.addEventListener('contextrestored', contextRestored)
 
   return {
-    update(light: boolean, nextPaused: boolean) {
+    update(light: boolean, nextPaused: boolean, nextHeroArea: HTMLElement | null) {
+      const layoutChanged = nextHeroArea !== heroArea
+      if (layoutChanged) {
+        if (heroLayout) dimensions.unobserve(heroLayout)
+        heroArea = nextHeroArea
+        heroLayout = nextHeroArea?.parentElement ?? null
+        if (heroLayout) dimensions.observe(heroLayout)
+      }
+      if (layoutChanged || (paused && !nextPaused)) {
+        measure()
+        opening = targetOpening
+        needsPaint = true
+      }
       paused = nextPaused
       const nextPalette = light ? colors.light : colors.dark
       if (!sprites.length || palette !== nextPalette) {
@@ -330,40 +381,41 @@ function createScene(section: HTMLElement, canvas: HTMLCanvasElement, onReady: (
     },
     dispose() {
       stop()
-      intersection.disconnect()
       dimensions.disconnect()
       window.removeEventListener('resize', resize)
       window.removeEventListener('scroll', markScroll)
       document.removeEventListener('visibilitychange', refresh)
       reduced.removeEventListener('change', refresh)
       finePointer.removeEventListener('change', leave)
-      section.removeEventListener('pointermove', move)
-      section.removeEventListener('pointerleave', leave)
-      section.removeEventListener('pointercancel', leave)
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointercancel', leave)
+      window.removeEventListener('blur', leave)
+      document.documentElement.removeEventListener('pointerleave', leave)
       canvas.removeEventListener('contextlost', contextLost)
       canvas.removeEventListener('contextrestored', contextRestored)
     },
   }
 }
 
-export function useHeroParticles(
-  section: RefObject<HTMLElement | null>,
+export function usePortfolioParticles(
+  hero: RefObject<HTMLDivElement | null>,
   canvas: RefObject<HTMLCanvasElement | null>,
   light: boolean,
   paused: boolean,
+  recruiter: boolean,
 ) {
   const [ready, setReady] = useState(false)
   const scene = useRef<ReturnType<typeof createScene>>(undefined)
 
   useEffect(() => {
-    if (!section.current || !canvas.current || !window.IntersectionObserver || !window.ResizeObserver) return
-    scene.current = createScene(section.current, canvas.current, setReady)
+    if (!canvas.current || !window.ResizeObserver) return
+    scene.current = createScene(canvas.current, setReady)
     return () => scene.current?.dispose()
-  }, [section, canvas])
+  }, [canvas])
 
   useEffect(() => {
-    scene.current?.update(light, paused)
-  }, [light, paused])
+    scene.current?.update(light, paused, recruiter ? null : hero.current)
+  }, [light, paused, recruiter, hero])
 
   return ready
 }

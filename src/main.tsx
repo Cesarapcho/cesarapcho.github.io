@@ -1,5 +1,5 @@
 import { StrictMode, useEffect, useRef, useState } from 'react'
-import type { FormEvent, ReactNode } from 'react'
+import type { FormEvent, ReactNode, RefObject } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   Brain, ChartLine, Circuitry, Code, DownloadSimple,
@@ -12,10 +12,11 @@ import {
   projects, skills, skillTerm, timeline, university,
 } from './content'
 import type { Category, Language } from './content'
-import { useHeroParticles } from './heroParticles'
+import { usePortfolioParticles } from './heroParticles'
 import './styles.css'
 
 type Theme = 'dark' | 'light'
+const motionPreferenceKey = 'portfolio-starfield-motion'
 type Stats = { public_repos: number; followers: number; following: number }
 const staticStats: Stats = { public_repos: 9, followers: 4, following: 6 }
 const commands = ['help', 'about', 'projects', 'skills', 'timeline', 'certs', 'github', 'contact', 'cv', 'clear'] as const
@@ -312,19 +313,9 @@ function Recruiter({ lang }: { lang: Language }) {
   </main>
 }
 
-function Hero({ lang, theme }: { lang: Language; theme: Theme }) {
+function Hero({ lang, area }: { lang: Language; area: RefObject<HTMLDivElement | null> }) {
   const t = copy[lang]
-  const [paused, setPaused] = useState(() => preference('portfolio-ambient') === 'paused')
-  const sectionRef = useRef<HTMLElement>(null)
-  const canvasRef = useRef<HTMLCanvasElement>(null)
-  const ready = useHeroParticles(sectionRef, canvasRef, theme === 'light', paused)
-
-  function toggleAmbient() {
-    persist('portfolio-ambient', paused ? 'running' : 'paused')
-    setPaused(!paused)
-  }
-
-  return <section className="hero-section" ref={sectionRef} aria-labelledby="hero-name">
+  return <section className="hero-section" aria-labelledby="hero-name">
     <div className="hero wrap">
       <div className="hero-copy">
         <p className="eyebrow">{t.focus}</p>
@@ -335,24 +326,17 @@ function Hero({ lang, theme }: { lang: Language; theme: Theme }) {
           <PdfLink lang={lang} />
         </div>
       </div>
-      <div className="hero-stage">
-        <div className="hero-scene" aria-hidden="true" data-ready={ready}>
-          <img className="hero-poster" src="/data-field.webp" alt="" width="1000" height="780" decoding="async" />
-          <canvas className="hero-particles" ref={canvasRef} />
-        </div>
-        {ready && <button type="button" className="motion-toggle" onClick={toggleAmbient}>
-          {paused ? <Play size={16} aria-hidden /> : <Pause size={16} aria-hidden />}
-          {paused ? t.resumeAmbient : t.pauseAmbient}
-        </button>}
+      <div className="hero-stage" ref={area} aria-hidden="true">
+        <img className="hero-poster" src="/data-field.webp" alt="" width="1000" height="780" decoding="async" />
       </div>
     </div>
   </section>
 }
 
-function Portfolio({ lang, theme }: { lang: Language; theme: Theme }) {
+function Portfolio({ lang, heroArea }: { lang: Language; heroArea: RefObject<HTMLDivElement | null> }) {
   const t = copy[lang]
   return <main id="contenido" tabIndex={-1}>
-    <Hero lang={lang} theme={theme} />
+    <Hero lang={lang} area={heroArea} />
     <Projects lang={lang} />
     <Skills lang={lang} />
     <Timeline lang={lang} />
@@ -374,7 +358,12 @@ function App() {
   const [theme, setTheme] = useState<Theme>(() => preference('portfolio-theme') === 'light' ? 'light' : 'dark')
   const [recruiter, setRecruiter] = useState(() => new URLSearchParams(location.search).get('view') === 'cv')
   const [menu, setMenu] = useState(false)
+  const [paused, setPaused] = useState(() => preference(motionPreferenceKey) === 'paused')
+  const heroArea = useRef<HTMLDivElement>(null)
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const motionAvailable = usePortfolioParticles(heroArea, canvas, theme === 'light', paused, recruiter)
   const t = copy[lang]
+  const motionLabel = paused ? t.resumeAmbient : t.pauseAmbient
 
   useEffect(() => {
     document.documentElement.lang = lang
@@ -421,8 +410,20 @@ function App() {
     requestAnimationFrame(() => document.getElementById('contenido')?.focus())
   }
 
-  return <>
+  function toggleMotion() {
+    persist(motionPreferenceKey, paused ? 'running' : 'paused')
+    setPaused(!paused)
+  }
+
+  return <div className="portfolio-frame" data-motion={motionAvailable && !paused}>
+    <div className="portfolio-sky" aria-hidden="true">
+      <canvas className="sky-particles" ref={canvas} />
+    </div>
     <a href="#contenido" className="skip">{t.skip}</a>
+    {motionAvailable && <button type="button" className="motion-toggle" title={motionLabel} aria-label={motionLabel} onClick={toggleMotion}>
+      {paused ? <Play size={17} aria-hidden /> : <Pause size={17} aria-hidden />}
+      <span>{motionLabel}</span>
+    </button>}
     <header className="topbar" id="inicio">
       <div className="wrap nav-shell">
         <a className="identity" href="#inicio" aria-label={'César Apcho · ' + t.home}
@@ -451,13 +452,13 @@ function App() {
         </div>
       </div>
     </header>
-    {recruiter ? <Recruiter lang={lang} /> : <Portfolio lang={lang} theme={theme} />}
+    {recruiter ? <Recruiter lang={lang} /> : <Portfolio lang={lang} heroArea={heroArea} />}
     <footer className="wrap footer">
       <span>© César Apcho</span>
       <div><a href={github}><GithubLogo size={19} aria-hidden />GitHub</a>
         <a href="#inicio">{t.back}</a></div>
     </footer>
-  </>
+  </div>
 }
 
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>)
