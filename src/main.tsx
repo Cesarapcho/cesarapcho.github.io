@@ -76,7 +76,7 @@ function Projects({ lang }: { lang: Language }) {
     <div className="project-grid" ref={grid}>
       {visible.map((project) => <article className="project" key={project.id}>
         <div className={'project-art art-' + project.id} aria-hidden="true">
-          {project.id === 'ligura' ? <Circuitry /> : project.id === 'health' ? <ChartLine /> : project.id === 'supply' ? <Brain /> : <Circuitry />}
+          {project.id === 'ligura' ? <Circuitry /> : project.id === 'health' || project.id === 'kallpacoer' ? <ChartLine /> : project.id === 'alesar' ? <Code /> : project.categories.includes('ai') ? <Brain /> : <Circuitry />}
         </div>
         <div className="project-body">
           <div className="project-meta"><span>{project.context[lang]}</span><span>{project.year}</span></div>
@@ -90,8 +90,8 @@ function Projects({ lang }: { lang: Language }) {
             <p>{project.detail[lang]}</p>
           </details>
           <div className="project-actions">
-            <a href={project.source}><GithubLogo size={18} aria-hidden />{t.source}</a>
-            {'demo' in project && <a href={project.demo}><Code size={18} aria-hidden />{t.demo}</a>}
+            {project.source && <a href={project.source}><GithubLogo size={18} aria-hidden />{t.source}</a>}
+            {project.demo && <a href={project.demo}><Code size={18} aria-hidden />{t.demo}</a>}
           </div>
         </div>
       </article>)}
@@ -129,7 +129,7 @@ function Skills({ lang }: { lang: Language }) {
             <h4>{t.evidenceTitle}</h4>
             <ul className="evidence-list">
               {skill.evidence.map((entry) => typeof entry === 'string' ? projectById(entry) : entry)
-                .map((item) => <li key={item.source}><a href={item.source}>{item.title[lang]}</a></li>)}
+                .map((item) => <li key={item.title[lang]}>{item.source ? <a href={item.source}>{item.title[lang]}</a> : item.title[lang]}</li>)}
             </ul>
           </>}
         </div>
@@ -153,7 +153,7 @@ function Timeline({ lang }: { lang: Language }) {
           <details open={index === 0}>
             <summary>{item.title[lang]}</summary>
             <p>{item.detail[lang]}</p>
-            <a href={project.source}>{t.evidence}</a>
+            {project.source && <a href={project.source}>{t.evidence}</a>}
           </details>
         </li>
       })}
@@ -295,9 +295,10 @@ function Recruiter({ lang }: { lang: Language }) {
       <h2>{t.work}</h2>
       <ul className="recruiter-work">
         {projects.map((project) => <li key={project.id}>
-          <h3><a href={project.source}>{project.title[lang]}</a></h3>
+          <h3>{project.source ? <a href={project.source}>{project.title[lang]}</a> : project.title[lang]}</h3>
           <p>{project.year} · {project.context[lang]}</p>
           <p>{project.summary[lang]}</p>
+          {project.contribution && <p>{project.contribution[lang]}</p>}
         </li>)}
       </ul>
     </section>
